@@ -1,0 +1,485 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  /* Layout: one column of sections; cards and small multiples wrap with auto-fit grids. */
+  .cr { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .cr-head { display: grid; gap: var(--cds-gap-sm); }
+  .cr-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .cr-lede { font-size: var(--cds-font-size-heading); margin: 0; max-width: 64ch; line-height: 1.45; }
+  .cr-lede b { font-variant-numeric: tabular-nums; }
+  .cr-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; max-width: 72ch; line-height: 1.5; }
+  .cr-section { display: grid; gap: var(--cds-gap-md); min-width: 0; }
+  .cr-section h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .cr-section > p { margin: 0; max-width: 72ch; line-height: 1.5; }
+  .cr-cards { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .cr-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-sm); min-width: 0; }
+  .cr-card h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); display: flex; align-items: center; gap: var(--cds-gap-xs); }
+  .cr-kv { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--cds-gap-md); margin: 0; }
+  .cr-kv dt { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); align-self: baseline; }
+  .cr-kv dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; align-self: baseline; }
+  .cr-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); }
+  .cr-sd { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .cr-sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+  .cr-sw.cr-band { width: 18px; border-radius: 3px; opacity: 0.35; background: var(--color-fg-muted); }
+  .cr-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .cr-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cr-multiples { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .cr-fig { margin: 0; display: grid; gap: var(--cds-gap-xs); min-width: 0; }
+  .cr-fig figcaption { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .cr-fig figcaption small { font-weight: 400; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-left: 6px; }
+  .cr-chart { position: relative; min-height: 210px; min-width: 0; }
+  .cr-chart.cr-short { min-height: 110px; }
+  .cr-chart svg { display: block; overflow: visible; }
+  .cr-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .cr-chart .tick line { stroke: var(--cds-chart-grid); }
+  .cr-chart .domain { stroke: var(--cds-chart-axis); }
+  .cr-chart .cr-val { fill: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .cr-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); line-height: 1.5; white-space: nowrap; z-index: 2; color: var(--color-fg); }
+  .cr-tip .cr-tip-h { color: var(--cds-text-secondary); }
+  .cr-controls { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+  .cr-control { display: grid; gap: 4px; font-size: var(--cds-font-size-caption); min-width: 0; }
+  .cr-control label { display: flex; justify-content: space-between; gap: var(--cds-gap-sm); color: var(--color-fg-muted); }
+  .cr-control output { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .cr-control input { width: 100%; }
+  .cr-btn { justify-self: start; font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 12px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+  .cr-btn:focus-visible, .cr-control input:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .cr-tablewrap { overflow-x: auto; min-width: 0; }
+  .cr-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .cr-table th, .cr-table td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .cr-table thead th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); vertical-align: bottom; }
+  .cr-table th:first-child, .cr-table td:first-child { text-align: left; }
+  .cr-table tbody th { font-weight: var(--cds-font-weight-medium); text-align: left; }
+  .cr-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+  .cr-details dl { display: grid; gap: var(--cds-gap-sm); max-width: 75ch; line-height: 1.5; }
+  .cr-details dt { font-weight: var(--cds-font-weight-medium); }
+  .cr-details dd { margin: 0; color: var(--color-fg-muted); }
+  .cr-details ul { max-width: 75ch; line-height: 1.5; color: var(--color-fg-muted); padding-left: 1.2em; }
+</style>
+
+<div class="cr">
+  <header class="cr-head" id="overview">
+    <h1 class="cr-title">Currency Detector Robustness</h1>
+    <p class="cr-lede">Across four corruptions at five severities, YOLOv8n keeps a mean mAP@0.5 of <b data-draw="kpi" data-source="models" data-field="mpc" data-where="model=yolov8n">—</b>%, against <b data-draw="kpi" data-source="models" data-field="mpc" data-where="model=yolov8m">—</b>% for YOLOv8m, which has <b data-draw="ratio" data-source="ratio">—</b> times the parameters. Under the strongest sensor noise, YOLOv8m gives a confident wrong answer for <b data-draw="kpi" data-source="models" data-field="cw_noise_s5" data-where="model=yolov8m">—</b>% of notes, against <b data-draw="kpi" data-source="models" data-field="cw_noise_s5" data-where="model=yolov8n">—</b>% for YOLOv8n. With a <b data-draw="param" data-param="t_rt">—</b>&nbsp;ms latency budget, the Deployment Readiness Score ranks <b data-draw="winner" data-source="drs" data-field="label">—</b> first.</p>
+    <p class="cr-note">Seven-denomination Indian currency notes, held-out test split, NVIDIA T4. Values are the mean over <span data-draw="kpi" data-source="models" data-field="runs" data-where="model=yolov8n">—</span> YOLOv8n and <span data-draw="kpi" data-source="models" data-field="runs" data-where="model=yolov8m">—</span> YOLOv8m training runs; latency and box jitter come from seed 0. mAP@0.5 here measures denomination accuracy, because every image carries the same fixed box.</p>
+  </header>
+
+  <section class="cr-section" id="models">
+    <h2>Two sizes of the same detector</h2>
+    <div class="cr-cards">
+      <article class="cr-card" id="card-yolov8n">
+        <h3><span class="cr-sw" data-model="yolov8n"></span>YOLOv8n <small class="cr-note">nano, <span data-draw="kpi" data-source="models" data-field="params_m" data-where="model=yolov8n">—</span>M parameters</small></h3>
+        <dl class="cr-kv">
+          <dt>Mean mAP@0.5 under corruption</dt><dd><span class="cr-big"><span data-draw="kpi" data-source="models" data-field="mpc" data-where="model=yolov8n">—</span>%</span> <span class="cr-sd">± <span data-draw="kpi" data-source="models" data-field="mpc_sd" data-where="model=yolov8n">—</span></span></dd>
+          <dt>Clean mAP@0.5</dt><dd><span data-draw="kpi" data-source="models" data-field="clean_map50" data-where="model=yolov8n">—</span>%</dd>
+          <dt>ECE, sensor noise S5</dt><dd><span data-draw="kpi" data-source="models" data-field="ece_noise_s5" data-where="model=yolov8n">—</span></dd>
+          <dt>Sure but wrong, sensor noise S5</dt><dd><span data-draw="kpi" data-source="models" data-field="cw_noise_s5" data-where="model=yolov8n">—</span>%</dd>
+          <dt>Latency per image</dt><dd><span data-draw="kpi" data-source="models" data-field="latency_ms" data-where="model=yolov8n">—</span> ms</dd>
+        </dl>
+      </article>
+      <article class="cr-card" id="card-yolov8m">
+        <h3><span class="cr-sw" data-model="yolov8m"></span>YOLOv8m <small class="cr-note">medium, <span data-draw="kpi" data-source="models" data-field="params_m" data-where="model=yolov8m">—</span>M parameters</small></h3>
+        <dl class="cr-kv">
+          <dt>Mean mAP@0.5 under corruption</dt><dd><span class="cr-big"><span data-draw="kpi" data-source="models" data-field="mpc" data-where="model=yolov8m">—</span>%</span> <span class="cr-sd">± <span data-draw="kpi" data-source="models" data-field="mpc_sd" data-where="model=yolov8m">—</span></span></dd>
+          <dt>Clean mAP@0.5</dt><dd><span data-draw="kpi" data-source="models" data-field="clean_map50" data-where="model=yolov8m">—</span>%</dd>
+          <dt>ECE, sensor noise S5</dt><dd><span data-draw="kpi" data-source="models" data-field="ece_noise_s5" data-where="model=yolov8m">—</span></dd>
+          <dt>Sure but wrong, sensor noise S5</dt><dd><span data-draw="kpi" data-source="models" data-field="cw_noise_s5" data-where="model=yolov8m">—</span>%</dd>
+          <dt>Latency per image</dt><dd><span data-draw="kpi" data-source="models" data-field="latency_ms" data-where="model=yolov8m">—</span> ms</dd>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section class="cr-section" id="robustness">
+    <h2>mAP@0.5 as each corruption gets worse</h2>
+    <p class="cr-note">Severity 0 is the clean test split. Lines are the mean over training runs and the shaded band is the range across runs. Point at a chart to read both models at that severity.</p>
+    <div class="cr-legend">
+      <span><i class="cr-sw" data-model="yolov8n"></i>YOLOv8n</span>
+      <span><i class="cr-sw" data-model="yolov8m"></i>YOLOv8m</span>
+      <span><i class="cr-sw cr-band"></i>Range across runs</span>
+    </div>
+    <div class="cr-multiples">
+      <figure class="cr-fig" id="curve-noise"><figcaption>Gaussian noise<small>σ 0.05 to 0.25</small></figcaption><div class="cr-chart dash-skeleton" data-draw="curve" data-corr="gaussian_noise" data-source="grid"></div></figure>
+      <figure class="cr-fig" id="curve-blur"><figcaption>Motion blur<small>kernel 5 to 25 px</small></figcaption><div class="cr-chart dash-skeleton" data-draw="curve" data-corr="motion_blur" data-source="grid"></div></figure>
+      <figure class="cr-fig" id="curve-brightness"><figcaption>Brightness<small>×0.9 to ×0.5</small></figcaption><div class="cr-chart dash-skeleton" data-draw="curve" data-corr="brightness" data-source="grid"></div></figure>
+      <figure class="cr-fig" id="curve-occlusion"><figcaption>Occlusion<small>1 to 5 black patches</small></figcaption><div class="cr-chart dash-skeleton" data-draw="curve" data-corr="occlusion" data-source="grid"></div></figure>
+    </div>
+  </section>
+
+  <section class="cr-section" id="calibration">
+    <h2>Calibration on clean images and at severity 5</h2>
+    <p class="cr-note">Expected Calibration Error, 15 bins, detections with confidence of 0.3 or more, mean over runs. Lower is better. Point at a dot for the share of notes whose top answer was a confident wrong denomination.</p>
+    <div class="cr-chart dash-skeleton" id="ece-chart" data-draw="ece-dots" data-source="grid"></div>
+  </section>
+
+  <section class="cr-section" id="drs">
+    <h2>Deployment Readiness Score</h2>
+    <p>DRS weighs accuracy under corruption, calibration under severe damage and speed against a latency budget. The weights and the budget are a judgement, not a measurement, so set them here and see whether the ranking moves.</p>
+    <div class="cr-controls">
+      <div class="cr-control"><label for="ctl-t_rt">Latency budget <output><span data-draw="param" data-param="t_rt">—</span> ms</output></label><input class="cr-range" id="ctl-t_rt" data-param="t_rt" type="range" min="5" max="300" step="0.1"></div>
+      <div class="cr-control"><label for="ctl-w_acc">Weight: accuracy under corruption <output data-draw="param" data-param="w_acc">—</output></label><input class="cr-range" id="ctl-w_acc" data-param="w_acc" type="range" min="0" max="1" step="0.05"></div>
+      <div class="cr-control"><label for="ctl-w_cal">Weight: calibration <output data-draw="param" data-param="w_cal">—</output></label><input class="cr-range" id="ctl-w_cal" data-param="w_cal" type="range" min="0" max="1" step="0.05"></div>
+      <div class="cr-control"><label for="ctl-w_speed">Weight: speed <output data-draw="param" data-param="w_speed">—</output></label><input class="cr-range" id="ctl-w_speed" data-param="w_speed" type="range" min="0" max="1" step="0.05"></div>
+      <div class="cr-control"><label for="ctl-cal">Calibration measured under</label>
+        <select class="dash-select" id="ctl-cal" aria-label="Calibration measured under">
+          <option value="ece_blur_s5">Motion blur, S5 (paper)</option>
+          <option value="ece_noise_s5">Gaussian noise, S5</option>
+          <option value="ece_s5_all">All four corruptions, S5</option>
+        </select>
+      </div>
+    </div>
+    <button class="cr-btn" id="drs-reset" type="button">Reset to the paper's settings (33.3 ms, 0.40 / 0.35 / 0.25, motion blur)</button>
+    <p class="cr-note"><b data-draw="winner" data-source="drs" data-field="label">—</b> ranks first, ahead by <b data-draw="margin" data-source="drs_margin">—</b>. Weights are rescaled to sum to 1.</p>
+    <div class="cr-chart cr-short dash-skeleton" id="drs-chart" data-draw="drs-bars" data-source="drs"></div>
+    <div class="cr-tablewrap">
+      <table class="cr-table" id="drs-table" data-source="drs" data-row-key="model">
+        <thead><tr><th data-field="label">Model</th><th data-field="acc_term">Accuracy term</th><th data-field="cal_term">Calibration term</th><th data-field="speed_term">Speed term</th><th data-field="drs">DRS</th></tr></thead>
+        <tbody data-draw="drs-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cr-section" id="metrics">
+    <h2>All metrics, mean over runs</h2>
+    <div class="cr-tablewrap">
+      <table class="cr-table" id="metrics-table" data-source="models" data-row-key="model">
+        <thead><tr>
+          <th data-field="label">Model</th>
+          <th data-field="runs">Runs</th>
+          <th data-field="clean_map50">Clean mAP@0.5 (%)</th>
+          <th data-field="clean_map5095">mAP@[.5:.95] (%)</th>
+          <th data-field="mpc">mPC (%)</th>
+          <th data-field="rpc">rPC (%)</th>
+          <th data-field="precision">Precision (%)</th>
+          <th data-field="recall">Recall (%)</th>
+          <th data-field="fpr90">FPR at 0.90 recall (%)</th>
+          <th data-field="ece_clean">ECE clean</th>
+          <th data-field="ece_blur_s5">ECE blur S5</th>
+          <th data-field="ece_noise_s5">ECE noise S5</th>
+          <th data-field="cw_noise_s5">Sure but wrong, noise S5 (%)</th>
+          <th data-field="occ_s5">Occlusion S5 (%)</th>
+          <th data-field="latency_ms">Latency (ms)</th>
+          <th data-field="stability_px">Box jitter (px)</th>
+          <th data-field="params_m">Params (M)</th>
+        </tr></thead>
+        <tbody data-draw="metrics-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="cr-section" id="seeds">
+    <h2>Every training run</h2>
+    <p class="cr-note">Single runs move by several points, and noise calibration varies widely for YOLOv8n but hardly at all for YOLOv8m.</p>
+    <div class="cr-tablewrap">
+      <table class="cr-table" id="seeds-table" data-source="seeds" data-row-key="model,seed">
+        <thead><tr>
+          <th data-field="label">Model</th>
+          <th data-field="seed">Seed</th>
+          <th data-field="clean_map50">Clean mAP@0.5 (%)</th>
+          <th data-field="mpc">mPC (%)</th>
+          <th data-field="blur_s5">Blur S5 (%)</th>
+          <th data-field="occ_s5">Occlusion S5 (%)</th>
+          <th data-field="noise_s5">Noise S5 (%)</th>
+          <th data-field="ece_noise_s5">ECE noise S5</th>
+        </tr></thead>
+        <tbody data-draw="seeds-table"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="cr-details" id="about">
+    <summary>Definitions and limits of these numbers</summary>
+    <dl>
+      <dt>mAP@0.5 and mAP@[.5:.95]</dt><dd>COCO mean Average Precision from pycocotools, the same evaluator for both models.</dd>
+      <dt>mPC and rPC</dt><dd>mPC is mAP@0.5 averaged over the 20 corrupted conditions. rPC is mPC divided by clean mAP@0.5.</dd>
+      <dt>ECE</dt><dd>Expected Calibration Error: the gap between how confident the detections are and how often they are right, over 15 confidence bins.</dd>
+      <dt>Sure but wrong</dt><dd>The share of notes whose top answer is a wrong denomination given with at least 50% confidence.</dd>
+      <dt>FPR at 0.90 recall</dt><dd>The share of emitted detections that are wrong at the highest confidence threshold that still finds 90% of notes.</dd>
+      <dt>Box jitter</dt><dd>Standard deviation of the predicted box centre over a 30-frame sequence with growing blur and sub-pixel shifts, on images 512 px on the long side.</dd>
+      <dt>Latency</dt><dd>Median time per image at batch size 1, FP32, including pre- and post-processing, over 1000 runs after 100 warm-up runs on an NVIDIA T4.</dd>
+    </dl>
+    <ul>
+      <li>Four YOLOv8n and three YOLOv8m runs completed. With so few runs no two-sided test can reach p &lt; 0.05; the smallest possible p is 0.057.</li>
+      <li>The dataset has no bounding boxes. Every image gets the same centred box covering 90% of the frame, so these are classification results.</li>
+      <li>Corruptions are synthetic and may not match real captures by blind users.</li>
+      <li>Every run trained for 10 epochs and was still improving, which hurts the larger YOLOv8m most.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  const CR_MODELS = ['yolov8n', 'yolov8m'];
+  const CR_LABEL = {yolov8n: 'YOLOv8n', yolov8m: 'YOLOv8m'};
+  const CR_PARAMS = {
+    gaussian_noise: ['clean', 'σ 0.05', 'σ 0.10', 'σ 0.15', 'σ 0.20', 'σ 0.25'],
+    motion_blur: ['clean', '5 px', '10 px', '15 px', '20 px', '25 px'],
+    brightness: ['clean', '×0.9', '×0.8', '×0.7', '×0.6', '×0.5'],
+    occlusion: ['clean', '1 × 5%', '2 × 8%', '3 × 11%', '4 × 14%', '5 × 17%'],
+  };
+  const CR_DECIMALS = {mpc: 1, rpc: 1, clean_map50: 1, clean_map5095: 1, precision: 1, recall: 1, fpr90: 1,
+    ece_clean: 3, ece_blur_s5: 3, ece_noise_s5: 3, ece_s5_all: 3, cw_noise_s5: 1, occ_s5: 1, latency_ms: 1,
+    stability_px: 2, params_m: 1, blur_s5: 1, noise_s5: 1, acc_term: 3, cal_term: 3, speed_term: 3, drs: 3};
+  const crColor = (m) => dash.colors[CR_MODELS.indexOf(m)];
+  const crFmt = (field, v) => {
+    if (v == null || Number.isNaN(Number(v))) return '—';
+    const d = CR_DECIMALS[field.replace(/_sd$/, '')];
+    return d != null ? Number(v).toFixed(d) : String(v);
+  };
+
+  // DRS from the summary rows and the controls. Weights are rescaled to sum to 1.
+  function crScore(models, p) {
+    const t = Number(p.t_rt), wa = Number(p.w_acc), wc = Number(p.w_cal), ws = Number(p.w_speed);
+    const key = p.cal || 'ece_blur_s5';
+    const sum = wa + wc + ws || 1;
+    return models.map((r) => {
+      const speed = Math.max(0, Math.min(1, 1 - Number(r.latency_ms) / t));
+      const acc = wa / sum * Number(r.mpc) / 100;
+      const cal = wc / sum * (1 - Number(r[key]));
+      const spd = ws / sum * speed;
+      return {model: r.model, label: r.label, acc_term: +acc.toFixed(3), cal_term: +cal.toFixed(3),
+        speed_term: +spd.toFixed(3), drs: +(acc + cal + spd).toFixed(3)};
+    });
+  }
+
+  dash.calc('drs', {
+    inputs: ['models'],
+    title: 'Deployment Readiness Score',
+    description: 'w_acc·mPC + w_cal·(1 − ECE under the chosen severity-5 condition) + w_speed·clip(1 − latency / budget, 0, 1), with the weights rescaled to sum to 1. The paper uses 0.40, 0.35, 0.25, motion blur and 33.3 ms.',
+    fn: (models) => crScore(models, dash.params()),
+  });
+
+  dash.calc('drs_margin', {
+    inputs: ['drs'],
+    title: 'Lead of the first-ranked model',
+    description: 'Highest DRS minus the second highest, with the current weights, budget and calibration condition.',
+    fn: (drs) => {
+      const v = drs.map((r) => Number(r.drs)).sort((a, b) => b - a);
+      return v.length > 1 ? +(v[0] - v[1]).toFixed(3) : null;
+    },
+  });
+
+  dash.calc('ratio', {
+    inputs: ['models'],
+    title: 'Parameter ratio, YOLOv8m to YOLOv8n',
+    description: 'YOLOv8m parameters divided by YOLOv8n parameters.',
+    fn: (models) => {
+      const n = models.find((r) => r.model === 'yolov8n'), m = models.find((r) => r.model === 'yolov8m');
+      return n && m ? +(Number(m.params_m) / Number(n.params_m)).toFixed(1) : null;
+    },
+  });
+
+  // Swatches and control positions (only style and value are written outside drawings).
+  dash.onData(() => {
+    document.querySelectorAll('.cr-sw[data-model]').forEach((s) => { s.style.background = crColor(s.dataset.model); });
+    const p = dash.params();
+    document.querySelectorAll('.cr-range').forEach((inp) => {
+      if (document.activeElement !== inp && p[inp.dataset.param] != null) inp.value = p[inp.dataset.param];
+    });
+    document.querySelectorAll('#ctl-cal').forEach((sel) => { if (document.activeElement !== sel) sel.value = p.cal || 'ece_blur_s5'; });
+  });
+  document.querySelectorAll('.cr-range').forEach((inp) => {
+    inp.addEventListener('input', () => dash.setParams({[inp.dataset.param]: Number(inp.value)}));
+  });
+  document.querySelectorAll('#ctl-cal').forEach((sel) => sel.addEventListener('change', () => dash.setParams({cal: sel.value})));
+  document.querySelectorAll('#drs-reset').forEach((b) => b.addEventListener('click', () => dash.resetParams()));
+
+  function crSettle(el, d) {
+    if (d.status !== 'loading') el.classList.remove('dash-skeleton');
+    return d.status === 'ok';
+  }
+
+  dash.draw('kpi', (el) => {
+    const d = dash.data('models');
+    if (!crSettle(el, d)) { el.textContent = '—'; return; }
+    const m = new URLSearchParams(el.dataset.where).get('model');
+    const row = d.data.find((r) => r.model === m);
+    el.textContent = row ? crFmt(el.dataset.field, row[el.dataset.field]) : '—';
+  });
+
+  dash.draw('ratio', (el) => {
+    const d = dash.data('ratio');
+    el.textContent = d.status === 'ok' && d.data != null ? Number(d.data).toFixed(1) : '—';
+  });
+
+  dash.draw('param', (el) => {
+    const v = dash.params()[el.dataset.param];
+    el.textContent = v == null ? '—' : (el.dataset.param === 't_rt' ? Number(v).toFixed(1) : Number(v).toFixed(2));
+  });
+
+  dash.draw('winner', (el) => {
+    const d = dash.data('drs');
+    if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+    el.textContent = d.data.reduce((a, b) => (b.drs > a.drs ? b : a)).label;
+  });
+
+  dash.draw('margin', (el) => {
+    const d = dash.data('drs_margin');
+    el.textContent = d.status === 'ok' && d.data != null ? Number(d.data).toFixed(3) : '—';
+  });
+
+  function crTip(wrap) {
+    const tip = document.createElement('div');
+    tip.className = 'cr-tip';
+    tip.hidden = true;
+    wrap.append(tip);
+    return {
+      show(x, y, lines) {
+        tip.replaceChildren(...lines.map(([text, cls, color]) => {
+          const row = document.createElement('div');
+          if (cls) row.className = cls;
+          if (color) { const sw = document.createElement('i'); sw.className = 'cr-sw'; sw.style.background = color; sw.style.marginRight = '6px'; row.append(sw); }
+          row.append(document.createTextNode(text));
+          return row;
+        }));
+        tip.hidden = false;
+        const w = wrap.clientWidth, tw = tip.offsetWidth;
+        tip.style.left = `${Math.max(0, Math.min(w - tw, x + 12))}px`;
+        tip.style.top = `${Math.max(0, y - tip.offsetHeight - 8)}px`;
+      },
+      hide() { tip.hidden = true; },
+    };
+  }
+
+  dash.draw('curve', (el) => {
+    const d = dash.data('grid');
+    if (!crSettle(el, d)) { el.replaceChildren(); if (d.status === 'error') el.textContent = "These results didn't load."; return; }
+    const corr = el.dataset.corr;
+    const rows = d.data.filter((r) => r.corruption === corr || r.corruption === 'clean');
+    const series = CR_MODELS.map((m) => ({m, pts: rows.filter((r) => r.model === m)
+      .map((r) => ({s: Number(r.severity), v: Number(r.map50), lo: Number(r.lo), hi: Number(r.hi)})).sort((a, b) => a.s - b.s)}));
+    el.replaceChildren();
+    const width = el.clientWidth || 300, height = 210;
+    const margin = {top: 8, right: 10, bottom: 24, left: 36};
+    const x = d3.scaleLinear().domain([0, 5]).range([margin.left, width - margin.right]);
+    const y = d3.scaleLinear().domain([0, 100]).range([height - margin.bottom, margin.top]);
+    const svg = d3.select(el).append('svg').attr('width', width).attr('height', height)
+      .attr('role', 'img').attr('aria-label', `mAP@0.5 by severity under ${corr.replace('_', ' ')} for YOLOv8n and YOLOv8m`);
+    svg.append('g').attr('transform', `translate(${margin.left},0)`)
+      .call(d3.axisLeft(y).tickValues([0, 25, 50, 75, 100]).tickSize(-(width - margin.left - margin.right)).tickPadding(6))
+      .call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(0,${height - margin.bottom})`)
+      .call(d3.axisBottom(x).tickValues([0, 1, 2, 3, 4, 5]).tickFormat((s) => (s === 0 ? 'clean' : `S${s}`)).tickSizeOuter(0));
+    const band = d3.area().x((p) => x(p.s)).y0((p) => y(p.lo)).y1((p) => y(p.hi));
+    const line = d3.line().x((p) => x(p.s)).y((p) => y(p.v));
+    series.forEach(({m, pts}) => {
+      svg.append('path').datum(pts).attr('d', band).style('fill', crColor(m)).style('opacity', 0.16);
+    });
+    series.forEach(({m, pts}) => {
+      svg.append('path').datum(pts).attr('fill', 'none').attr('stroke-width', 2).style('stroke', crColor(m)).attr('d', line);
+      svg.append('g').selectAll('circle').data(pts).join('circle')
+        .attr('cx', (p) => x(p.s)).attr('cy', (p) => y(p.v)).attr('r', 3.5)
+        .style('fill', crColor(m)).style('stroke', 'var(--color-bg)').attr('stroke-width', 1.5);
+    });
+    const guide = svg.append('line').attr('y1', margin.top).attr('y2', height - margin.bottom)
+      .style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '3 3').attr('visibility', 'hidden');
+    const tip = crTip(el);
+    const move = (event) => {
+      const [px] = d3.pointer(event, svg.node());
+      const s = Math.max(0, Math.min(5, Math.round(x.invert(px))));
+      guide.attr('x1', x(s)).attr('x2', x(s)).attr('visibility', 'visible');
+      const lines = [[`${s === 0 ? 'Clean' : `Severity ${s}`} · ${CR_PARAMS[corr][s]}`, 'cr-tip-h']];
+      series.forEach(({m, pts}) => {
+        const p = pts.find((q) => q.s === s);
+        lines.push([`${CR_LABEL[m]}  ${p ? p.v.toFixed(1) : '—'}%${p ? `  (runs ${p.lo.toFixed(1)}–${p.hi.toFixed(1)})` : ''}`, '', crColor(m)]);
+      });
+      tip.show(x(s), margin.top + 20, lines);
+    };
+    svg.append('rect').attr('x', margin.left).attr('y', 0).attr('width', width - margin.left - margin.right).attr('height', height)
+      .attr('fill', 'transparent').style('cursor', 'crosshair')
+      .on('pointermove', move).on('pointerdown', move)
+      .on('pointerleave', () => { guide.attr('visibility', 'hidden'); tip.hide(); });
+  });
+
+  dash.draw('drs-bars', (el) => {
+    const d = dash.data('drs');
+    if (!crSettle(el, d)) { el.replaceChildren(); if (d.status === 'error') el.textContent = "These results didn't load."; return; }
+    el.replaceChildren();
+    const rows = CR_MODELS.map((m) => d.data.find((r) => r.model === m)).filter(Boolean);
+    const width = el.clientWidth || 300, bar = 22, gap = 14;
+    const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', 'Deployment Readiness Score for each model');
+    const labels = svg.append('g');
+    labels.selectAll('text').data(rows).join('text').text((r) => r.label);
+    const left = Math.ceil(d3.max(labels.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 80) + 12;
+    const valueW = 44;
+    const height = rows.length * (bar + gap) + 24;
+    svg.attr('width', width).attr('height', height);
+    const x = d3.scaleLinear().domain([0, 1]).range([left, Math.max(left + 40, width - valueW)]);
+    const yPos = (i) => i * (bar + gap) + 4;
+    svg.append('g').attr('transform', `translate(0,${height - 20})`)
+      .call(d3.axisBottom(x).tickValues([0, 0.25, 0.5, 0.75, 1]).tickSize(-(height - 24)).tickPadding(6))
+      .call((g) => g.select('.domain').remove());
+    labels.selectAll('text').attr('x', 0).attr('y', (r, i) => yPos(i) + bar / 2).attr('dominant-baseline', 'middle');
+    labels.raise();
+    svg.append('g').selectAll('rect').data(rows).join('rect')
+      .attr('x', x(0)).attr('y', (r, i) => yPos(i)).attr('height', bar)
+      .attr('width', (r) => Math.max(0, x(r.drs) - x(0))).attr('rx', 3)
+      .style('fill', (r) => crColor(r.model));
+    svg.append('g').selectAll('text').data(rows).join('text').attr('class', 'cr-val')
+      .attr('x', (r) => x(r.drs) + 6).attr('y', (r, i) => yPos(i) + bar / 2).attr('dominant-baseline', 'middle')
+      .text((r) => r.drs.toFixed(3));
+  });
+
+  function crTable(tbody, source, fields, keyOf) {
+    const d = dash.data(source);
+    if (d.status !== 'ok') {
+      tbody.replaceChildren();
+      if (d.status === 'error') { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = fields.length; td.textContent = "These results didn't load."; tr.append(td); tbody.append(tr); }
+      return;
+    }
+    const order = (r) => CR_MODELS.indexOf(r.model) * 100 + Number(r.seed ?? 0);
+    tbody.replaceChildren(...d.data.slice().sort((a, b) => order(a) - order(b)).map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = keyOf(r);
+      fields.forEach((f, i) => {
+        const cell = document.createElement(i === 0 ? 'th' : 'td');
+        if (i === 0) cell.scope = 'row';
+        cell.textContent = crFmt(f, r[f]);
+        tr.append(cell);
+      });
+      return tr;
+    }));
+  }
+
+  dash.draw('drs-table', (tbody) => crTable(tbody, 'drs', ['label', 'acc_term', 'cal_term', 'speed_term', 'drs'], (r) => r.model));
+  dash.draw('metrics-table', (tbody) => crTable(tbody, 'models',
+    ['label', 'runs', 'clean_map50', 'clean_map5095', 'mpc', 'rpc', 'precision', 'recall', 'fpr90', 'ece_clean', 'ece_blur_s5',
+      'ece_noise_s5', 'cw_noise_s5', 'occ_s5', 'latency_ms', 'stability_px', 'params_m'],
+    (r) => r.model));
+  dash.draw('seeds-table', (tbody) => crTable(tbody, 'seeds',
+    ['label', 'seed', 'clean_map50', 'mpc', 'blur_s5', 'occ_s5', 'noise_s5', 'ece_noise_s5'], (r) => `${r.model},${r.seed}`));
+
+  dash.draw('ece-dots', (el) => {
+    const d = dash.data('grid');
+    if (!crSettle(el, d)) { el.replaceChildren(); if (d.status === 'error') el.textContent = "These results didn't load."; return; }
+    el.replaceChildren();
+    const cats = [['clean', 0, 'Clean'], ['gaussian_noise', 5, 'Noise S5'], ['motion_blur', 5, 'Blur S5'], ['brightness', 5, 'Brightness S5'], ['occlusion', 5, 'Occlusion S5']];
+    const pts = [];
+    cats.forEach(([c, s, name], ci) => CR_MODELS.forEach((m, mi) => {
+      const r = d.data.find((q) => q.model === m && q.corruption === c && Number(q.severity) === s);
+      if (r) pts.push({ci, mi, m, name, ece: Number(r.ece), wrong: Number(r.confident_wrong)});
+    }));
+    const width = el.clientWidth || 300, rowH = 34;
+    const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', 'Expected Calibration Error of YOLOv8n and YOLOv8m on clean images and at severity 5 of each corruption');
+    const lab = svg.append('g');
+    lab.selectAll('text').data(cats).join('text').text((c) => c[2]);
+    const left = Math.ceil(d3.max(lab.selectAll('text').nodes(), (n) => n.getComputedTextLength()) || 80) + 14;
+    const height = cats.length * rowH + 28;
+    svg.attr('width', width).attr('height', height);
+    const xmax = Math.max(0.2, Math.ceil((d3.max(pts, (p) => p.ece) || 0.2) * 10) / 10);
+    const x = d3.scaleLinear().domain([0, xmax]).range([left, width - 16]);
+    const yc = (ci) => ci * rowH + rowH / 2 + 2;
+    svg.append('g').attr('transform', `translate(0,${height - 22})`)
+      .call(d3.axisBottom(x).ticks(Math.max(2, Math.floor((width - left) / 70))).tickSize(-(height - 26)).tickPadding(6))
+      .call((g) => g.select('.domain').remove());
+    lab.selectAll('text').attr('x', 0).attr('y', (c, i) => yc(i)).attr('dominant-baseline', 'middle');
+    lab.raise();
+    const tip = crTip(el);
+    svg.append('g').selectAll('circle').data(pts).join('circle')
+      .attr('cx', (p) => x(p.ece)).attr('cy', (p) => yc(p.ci) + (p.mi - 0.5) * 9).attr('r', 6)
+      .style('fill', (p) => crColor(p.m)).style('stroke', 'var(--color-bg)').attr('stroke-width', 2)
+      .style('cursor', 'pointer')
+      .on('pointerenter pointerdown', (event, p) => tip.show(x(p.ece), yc(p.ci) - 4, [
+        [p.name, 'cr-tip-h'], [`${CR_LABEL[p.m]}  ECE ${p.ece.toFixed(3)}`, '', crColor(p.m)],
+        [`Confidently wrong on ${p.wrong.toFixed(1)}% of notes`, 'cr-tip-h']]))
+      .on('pointerleave', () => tip.hide());
+  });
+</script>

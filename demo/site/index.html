@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Note Check</title>
+<meta name="description" content="Does a bigger YOLOv8 read banknotes more reliably for blind users? YOLOv8n and YOLOv8m under noise, hand shake, dim light and occlusion, with a live demo and interactive results.">
+<meta property="og:title" content="Note Check: does capacity buy reliability in YOLOv8 currency readers?">
+<meta property="og:description" content="A bigger YOLOv8 is no more robust and far more often confidently wrong. Live demo and interactive results from the IAMPro 2026 study.">
+<meta name="theme-color" content="#0d6e55">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230d6e55'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script>try { const t = localStorage.getItem('nc-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the live demo</a>
+
+<header class="nav" id="top">
+  <div class="container nav-inner">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">₹</span>Note Check</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#demo">Demo</a><a href="#findings">Findings</a><a href="#results">Robustness</a><a href="#calibration">Calibration</a><a href="#drs">Readiness</a><a href="#method">Method</a><a href="#cite">Cite</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch between light and dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+      </button>
+      <a class="btn btn-solid btn-sm" href="paper.pdf">Paper PDF</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <canvas id="guilloche" aria-hidden="true"></canvas>
+  <div class="container hero-inner">
+    <p class="eyebrow">IEEE CS Bangalore Chapter · IAMPro 2026 · R V University</p>
+    <h1>A bigger detector is not a safer one.</h1>
+    <p class="hero-lede">We stress-tested YOLOv8n and YOLOv8m, the nano and medium versions of the same detector, on Indian banknotes under the damage a blind user's photo really gets: sensor noise, hand shake, dim light and fingers in the frame. The medium model has <span data-k="ratio">8.6</span> times the parameters. It is no more accurate on damaged photos, and far more often confidently wrong.</p>
+    <div class="hero-cta">
+      <a class="btn btn-solid" href="#demo">Try the live demo</a>
+      <a class="btn" href="paper.pdf">Read the paper</a>
+      <a class="btn btn-ghost" href="https://github.com/Harshithkt/internship" rel="noopener">Code on GitHub</a>
+    </div>
+    <dl class="hero-stats">
+      <div class="stat">
+        <dt>Mean mAP@0.5 across 20 damaged conditions</dt>
+        <dd><span class="num" data-k="m:yolov8n:mpc:1">71.4</span><span class="unit">%</span></dd>
+        <dd class="vs">YOLOv8n, against <b data-k="m:yolov8m:mpc:1">70.7</b>% for YOLOv8m. Averaged over all training runs.</dd>
+      </div>
+      <div class="stat">
+        <dt>Severely noisy notes given a confident wrong answer</dt>
+        <dd><span class="num" data-k="m:yolov8m:cw_noise_s5:1">85.2</span><span class="unit">%</span></dd>
+        <dd class="vs">YOLOv8m, in every training run, against <b data-k="m:yolov8n:cw_noise_s5:1">47.1</b>% for YOLOv8n</dd>
+      </div>
+      <div class="stat">
+        <dt>Milliseconds per photo on a T4 GPU</dt>
+        <dd><span class="num" data-k="m:yolov8n:latency_ms:1">8.6</span></dd>
+        <dd class="vs">YOLOv8n, against <b data-k="m:yolov8m:latency_ms:1">10.4</b> for YOLOv8m. The smaller model is also the faster one.</dd>
+      </div>
+    </dl>
+    <p class="authors"><span>Harshith K T</span><span>Likhitha K M</span><span>Krupa G</span><span class="muted">R V University, Bengaluru</span><span class="muted">Mentor: Dr. Usha J, RVCE</span></p>
+  </div>
+</section>
+
+<!-- ============================ DEMO ============================ -->
+<section class="section" id="demo">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Live demo</p>
+      <h2>Damage a note and hear what each model would say</h2>
+      <p class="lede">Pick a test note or use your own photo, add damage, and set the confidence an app needs before it speaks. Below that threshold the app asks the user to retake the photo, which is the safe failure.</p>
+    </div>
+
+    <div class="offline card" id="demo-offline" hidden>
+      <h3>The live demo needs its Python server</h3>
+      <p>This copy of the page is static, so the detectors are not running. Everything below the demo still works. To run the models on your own computer:</p>
+      <pre class="code"><code>git clone https://github.com/Harshithkt/internship
+cd internship/demo
+python -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn server:app --port 8000</code></pre>
+      <p class="muted">Then open http://localhost:8000. The server needs the trained weights in <code>demo/weights/</code>.</p>
+    </div>
+
+    <div class="demo" id="demo-live">
+      <div class="viewer card">
+        <div class="tabs" role="tablist" aria-label="Photo source">
+          <button role="tab" type="button" id="tab-samples" aria-controls="panel-samples" aria-selected="true">Test notes</button>
+          <button role="tab" type="button" id="tab-upload" aria-controls="panel-upload" aria-selected="false">Upload</button>
+          <button role="tab" type="button" id="tab-camera" aria-controls="panel-camera" aria-selected="false">Camera</button>
+        </div>
+
+        <div class="stage" id="stage">
+          <div class="stage-frame" id="stage-frame" hidden>
+            <img id="img-orig" alt="">
+            <img id="img-dmg" alt="">
+            <svg id="boxes" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="split-line" id="split-line" aria-hidden="true"><span></span></div>
+            <span class="stage-tag left" id="tag-orig">Original</span>
+            <span class="stage-tag right" id="tag-dmg">Damaged</span>
+          </div>
+          <video id="cam" playsinline muted hidden></video>
+          <p class="stage-empty" id="stage-empty">Choose a test note below.</p>
+          <span class="busy" id="busy" hidden><i></i>Reading</span>
+        </div>
+        <div class="split-control" id="split-control" hidden>
+          <span>Original</span><input type="range" id="split" min="0" max="100" value="50" aria-label="Compare the original and damaged photo"><span>Damaged</span>
+        </div>
+
+        <div class="panel" id="panel-samples" role="tabpanel" aria-labelledby="tab-samples">
+          <div class="samples" id="samples" role="group" aria-label="Test notes from the held-out split"></div>
+          <p class="hint" id="truth-line" hidden>True denomination: <b id="truth-val"></b></p>
+        </div>
+        <div class="panel" id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" hidden>
+          <label class="drop" id="drop" for="upload">
+            <b>Drop a photo of a note here</b><span>or click to choose one. JPEG or PNG, up to 15 MB. Your photo stays on this computer's server.</span>
+          </label>
+          <input id="upload" type="file" accept="image/*" hidden>
+        </div>
+        <div class="panel" id="panel-camera" role="tabpanel" aria-labelledby="tab-camera" hidden>
+          <div class="row">
+            <button class="btn btn-sm" type="button" id="cam-start">Start camera</button>
+            <button class="btn btn-solid btn-sm" type="button" id="cam-snap" disabled>Capture and read</button>
+            <label class="check"><input type="checkbox" id="cam-auto" disabled> Read every 3 seconds</label>
+          </div>
+          <p class="hint" id="cam-msg">The camera works on localhost or over HTTPS. Hold a note flat, filling most of the frame.</p>
+        </div>
+
+        <div class="controls">
+          <div class="control">
+            <span class="control-label" id="dmg-label">Damage</span>
+            <div class="seg" id="damage" role="group" aria-labelledby="dmg-label">
+              <button type="button" data-corr="none" aria-pressed="true">None</button>
+              <button type="button" data-corr="gaussian_noise" aria-pressed="false">Sensor noise</button>
+              <button type="button" data-corr="motion_blur" aria-pressed="false">Hand shake</button>
+              <button type="button" data-corr="brightness" aria-pressed="false">Dim light</button>
+              <button type="button" data-corr="occlusion" aria-pressed="false">Fingers in frame</button>
+            </div>
+          </div>
+          <div class="control two">
+            <div class="slider">
+              <label for="severity">Severity <output id="sev-out">off</output></label>
+              <input type="range" id="severity" min="1" max="5" step="1" value="3" disabled>
+              <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+            </div>
+            <div class="slider">
+              <label for="threshold">Confidence needed to speak <output id="thr-out">50%</output></label>
+              <input type="range" id="threshold" min="0" max="0.95" step="0.05" value="0.5">
+              <div class="ticks" aria-hidden="true"><span>0%</span><span>50%</span><span>95%</span></div>
+            </div>
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="show-boxes" checked> Show detection boxes</label>
+            <label class="check"><input type="checkbox" id="auto-speak"> Speak automatically</label>
+            <label class="select">Voice of <select id="voice-model"><option value="yolov8n">YOLOv8n</option><option value="yolov8m">YOLOv8m</option></select></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="answers">
+        <div class="consensus" id="consensus" aria-live="polite"><span class="muted">Answers appear here.</span></div>
+        <div class="cards" id="cards"></div>
+        <p class="error" id="error" role="alert" hidden></p>
+      </div>
+    </div>
+
+    <div class="sweep card" id="sweep-card">
+      <div class="sweep-head">
+        <div>
+          <h3>Severity sweep</h3>
+          <p class="muted">Run the current note through every severity of one damage type and watch where each model breaks.</p>
+        </div>
+        <button class="btn btn-solid" type="button" id="sweep-btn" disabled>Choose a damage type to sweep</button>
+      </div>
+      <div class="filmstrip" id="filmstrip"></div>
+      <div class="chart" id="sweep-chart"></div>
+      <div class="legend" id="sweep-legend" hidden>
+        <span><i class="sw" style="background:var(--m-yolov8n)"></i>YOLOv8n</span>
+        <span><i class="sw" style="background:var(--m-yolov8m)"></i>YOLOv8m</span>
+        <span><i class="pt-ok"></i>Correct</span><span><i class="pt-bad"></i>Wrong</span><span><i class="pt-thr"></i>Speaking threshold</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ FINDINGS ============================ -->
+<section class="section alt" id="findings">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Findings</p>
+      <h2>Four things the clean benchmark does not show</h2>
+    </div>
+    <div class="findings">
+      <article class="finding">
+        <h3>Capacity buys no robustness</h3>
+        <p>Averaged over 20 damaged conditions and every training run, YOLOv8n keeps <b data-k="m:yolov8n:mpc:1">71.4</b>% mAP@0.5 and YOLOv8m <b data-k="m:yolov8m:mpc:1">70.7</b>%, despite <span data-k="ratio">8.6</span> times the parameters (p = <span data-k="test:1:p">0.857</span>).</p>
+      </article>
+      <article class="finding">
+        <h3>Sensor noise is the cliff</h3>
+        <p>At noise σ = 0.10, the second of five severities, YOLOv8n drops to <b data-k="g:yolov8n:gaussian_noise:2:map50">25.1</b>% and YOLOv8m to <b data-k="g:yolov8m:gaussian_noise:2:map50">30.8</b>%. At the strongest level both are below 10%. Dim light, by contrast, barely matters.</p>
+      </article>
+      <article class="finding">
+        <h3>The bigger model is surer when wrong</h3>
+        <p>Under the worst noise, YOLOv8m gives a wrong denomination with at least 50% confidence for <b data-k="r:yolov8m:gaussian_noise:wrong">85.2</b>% of notes, in every run. YOLOv8n does so for <b data-k="r:yolov8n:gaussian_noise:wrong">47.1</b>%. Its calibration error is <b data-k="m:yolov8m:ece_noise_s5:3">0.779</b> against <b data-k="m:yolov8n:ece_noise_s5:3">0.412</b>.</p>
+      </article>
+      <article class="finding">
+        <h3>Occlusion is the one exception</h3>
+        <p>At the strongest occlusion, five black patches each covering 17% of the photo, YOLOv8m keeps <b data-k="m:yolov8m:occ_s5:1">66.9</b>% against <b data-k="m:yolov8n:occ_s5:1">53.9</b>% for YOLOv8n. It is the only damage where the larger model helps, and YOLOv8n still ranks first on the readiness score under every weighting.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ROBUSTNESS ============================ -->
+<section class="section" id="results">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Robustness</p>
+      <h2>How accuracy falls as the photo gets worse</h2>
+      <p class="lede">mAP@0.5 on the 524-photo held-out test split, averaged over 4 YOLOv8n and 3 YOLOv8m training runs; the shaded band is the range across runs. Pick a damage type, then click the chart or move the slider to see the photo the models were scored on.</p>
+    </div>
+    <div class="explorer card">
+      <div class="explorer-top">
+        <div class="tabs" role="tablist" aria-label="Damage type" id="rob-tabs"></div>
+        <div class="seg seg-sm" role="group" aria-label="Scale">
+          <button type="button" data-mode="abs" aria-pressed="true">mAP</button>
+          <button type="button" data-mode="rel" aria-pressed="false">% of clean</button>
+        </div>
+      </div>
+      <div class="explorer-body">
+        <div class="explorer-chart">
+          <div class="chart" id="rob-chart"></div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--m-yolov8n)"></i>YOLOv8n</span>
+            <span><i class="sw" style="background:var(--m-yolov8m)"></i>YOLOv8m</span>
+            <span><i class="sw band" style="background:var(--ink-3)"></i>Range across runs</span>
+          </div>
+        </div>
+        <aside class="explorer-side">
+          <figure class="specimen">
+            <img id="rob-img" src="img/gallery/clean.jpg" alt="Test note at the selected damage and severity">
+            <figcaption id="rob-cap">Clean photo</figcaption>
+          </figure>
+          <div class="slider">
+            <label for="rob-sev">Severity <output id="rob-sev-out">3</output></label>
+            <input type="range" id="rob-sev" min="0" max="5" step="1" value="3">
+          </div>
+          <table class="mini" id="rob-table">
+            <thead><tr><th>Model</th><th>mAP@0.5</th><th>vs clean</th><th>Sure but wrong</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ CALIBRATION ============================ -->
+<section class="section alt" id="calibration">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Calibration</p>
+      <h2>Does confidence still mean anything?</h2>
+      <p class="lede">For a blind user the confidence score is the only safety signal. Each bar is how often detections in that confidence range were right, pooled over all training runs. Bars below the diagonal are overconfident, and the shaded gap is the overconfidence.</p>
+    </div>
+    <div class="seg" id="cal-conds" role="group" aria-label="Condition"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+</section>
+
+<!-- ============================ DRS ============================ -->
+<section class="section" id="drs">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Deployment readiness</p>
+      <h2>Which model should ship?</h2>
+      <p class="lede">The Deployment Readiness Score adds accuracy under damage, calibration under severe damage and speed against a latency budget. The weights are a judgement, so try your own. In the paper YOLOv8n ranks first under every setting tested.</p>
+    </div>
+    <div class="drs card">
+      <div class="drs-controls">
+        <div class="presets" role="group" aria-label="Presets">
+          <button type="button" class="chip-btn" data-preset="paper">Paper: 30 fps</button>
+          <button type="button" class="chip-btn" data-preset="still">Holding a note still: 200 ms</button>
+          <button type="button" class="chip-btn" data-preset="safety">Safety only</button>
+          <button type="button" class="chip-btn" data-preset="speed">Speed first</button>
+        </div>
+        <div class="slider"><label for="drs-t">Latency budget <output id="drs-t-out">33.3 ms</output></label><input type="range" id="drs-t" min="5" max="300" step="0.1" value="33.3"></div>
+        <div class="slider"><label for="drs-wa">Weight on accuracy under damage <output id="drs-wa-out">0.40</output></label><input type="range" id="drs-wa" min="0" max="1" step="0.05" value="0.4"></div>
+        <div class="slider"><label for="drs-wc">Weight on calibration <output id="drs-wc-out">0.35</output></label><input type="range" id="drs-wc" min="0" max="1" step="0.05" value="0.35"></div>
+        <div class="slider"><label for="drs-ws">Weight on speed <output id="drs-ws-out">0.25</output></label><input type="range" id="drs-ws" min="0" max="1" step="0.05" value="0.25"></div>
+        <label class="select" for="drs-cal">Calibration measured under
+          <select id="drs-cal"><option value="ece_blur_s5">Hand shake, S5 (paper)</option><option value="ece_noise_s5">Sensor noise, S5</option><option value="ece_s5_all">All four damage types, S5</option></select>
+        </label>
+        <p class="hint">Weights are rescaled to sum to 1. Latency is measured on a T4 GPU.</p>
+      </div>
+      <div class="drs-out">
+        <p class="drs-verdict" aria-live="polite"><span id="drs-winner">YOLOv8n</span> ranks first <span id="drs-margin"></span></p>
+        <div class="chart" id="drs-bars"></div>
+        <div class="legend"><span><i class="sw seg1"></i>Accuracy under damage</span><span><i class="sw seg2"></i>Calibration</span><span><i class="sw seg3"></i>Speed</span></div>
+        <h3 class="chart-title">Score as the latency budget grows</h3>
+        <div class="chart" id="drs-curve"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ DETAIL ============================ -->
+<section class="section alt" id="detail">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">In detail</p>
+      <h2>Per denomination, per seed, every metric</h2>
+    </div>
+    <div class="detail-grid">
+      <div class="card">
+        <h3>AP@0.5 by denomination, clean test split</h3>
+        <p class="muted">Mean over training runs. Bars start at 70%. ₹500 and ₹2000 are easy for both models; YOLOv8m struggles most with ₹50.</p>
+        <div class="table-wrap"><table class="data" id="perclass"></table></div>
+      </div>
+      <div class="card">
+        <h3>How much one training run can move</h3>
+        <p class="muted">Each dot is one training run; the ringed dot is seed 0, whose weights power the live demo. Four YOLOv8n and three YOLOv8m runs completed.</p>
+        <div id="seed-plots"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3>Is the difference real?</h3>
+      <p class="muted">Exact two-sided Mann–Whitney U tests over training runs. With 4 and 3 runs the smallest possible p is <span data-k="pmin">0.057</span>, so nothing can reach 0.05; p = 0.057 means every run of one model beat every run of the other.</p>
+      <div class="table-wrap"><table class="data" id="tests"></table></div>
+    </div>
+    <div class="card">
+      <h3>All metrics, mean ± sd over runs</h3>
+      <div class="table-wrap"><table class="data" id="metrics"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ METHOD ============================ -->
+<section class="section" id="method">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Method</p>
+      <h2>How the benchmark works</h2>
+    </div>
+    <ol class="pipeline">
+      <li><h3>Collect</h3><p><b data-k="d:found">4,002</b> photos from the Kaggle Indian Currency Notes dataset. <b data-k="d:used">3,488</b> sit in a denomination folder and are used, downscaled to 512 px.</p></li>
+      <li><h3>Label</h3><p>The dataset has no boxes, so every photo gets the same centred box covering 90% of the frame. The task is in effect classification.</p></li>
+      <li><h3>Train</h3><p>YOLOv8n (3.0M parameters) and YOLOv8m (25.9M) start from COCO weights and fine-tune for up to 10 epochs, over 4 and 3 training seeds. Checkpoints are chosen on the validation split.</p></li>
+      <li><h3>Damage</h3><p>The <b data-k="d:test">524</b>-photo test split is damaged four ways at five severities. Every random draw is seeded, so all models see identical pixels.</p></li>
+      <li><h3>Score</h3><p>COCO mAP, calibration error, false detections at 90% recall, box jitter and latency, combined into a readiness score.</p></li>
+    </ol>
+    <div class="method-grid">
+      <div class="card">
+        <h3>Damage protocol</h3>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th>Damage</th><th>Parameter</th><th>S1</th><th>S2</th><th>S3</th><th>S4</th><th>S5</th></tr></thead>
+            <tbody>
+              <tr><th>Sensor noise</th><td>σ, intensity 0–1</td><td>0.05</td><td>0.10</td><td>0.15</td><td>0.20</td><td>0.25</td></tr>
+              <tr><th>Hand shake</th><td>blur length, px</td><td>5</td><td>10</td><td>15</td><td>20</td><td>25</td></tr>
+              <tr><th>Dim light</th><td>brightness ×</td><td>0.9</td><td>0.8</td><td>0.7</td><td>0.6</td><td>0.5</td></tr>
+              <tr><th>Fingers in frame</th><td>patches × area</td><td>1 × 5%</td><td>2 × 8%</td><td>3 × 11%</td><td>4 × 14%</td><td>5 × 17%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Metrics</h3>
+        <dl class="defs">
+          <dt>mAP@0.5</dt><dd>COCO mean Average Precision from pycocotools, the same evaluator for both models.</dd>
+          <dt>mPC and rPC</dt><dd>mAP averaged over the 20 damaged conditions, and that average as a share of clean mAP.</dd>
+          <dt>ECE</dt><dd>Expected Calibration Error over 15 confidence bins, detections at 0.3 confidence or more.</dd>
+          <dt>Sure but wrong</dt><dd>Share of photos whose top answer is a wrong denomination with at least 50% confidence.</dd>
+          <dt>Latency</dt><dd>Median of 1,000 single-image runs after 100 warm-up runs, FP32, NVIDIA T4.</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ LIMITS ============================ -->
+<section class="section alt" id="limits">
+  <div class="container narrow">
+    <div class="section-head">
+      <p class="eyebrow">Limits</p>
+      <h2>Read these numbers with care</h2>
+    </div>
+    <ul class="limits">
+      <li><b>Few runs.</b> Four YOLOv8n and three YOLOv8m runs completed, so no test can reach p &lt; 0.05. Single runs move by several points.</li>
+      <li><b>No real boxes.</b> Every photo carries the same fixed box, so this is a classification study wearing detection metrics.</li>
+      <li><b>Synthetic damage.</b> Real tremor blur and low-light sensor noise differ from these operators. A capture study with blind and low-vision users is the next step.</li>
+      <li><b>Short training.</b> Every run stopped at 10 epochs while still improving, which hurts the larger YOLOv8m most.</li>
+      <li><b>One GPU.</b> Latency is from a T4. On a phone the 8.6-fold difference in parameters will matter far more.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================ CITE ============================ -->
+<section class="section" id="cite">
+  <div class="container narrow">
+    <div class="section-head">
+      <p class="eyebrow">Cite</p>
+      <h2>Use this work</h2>
+      <p class="lede">The manuscript is under preparation. Until it is published, please cite it as below.</p>
+    </div>
+    <div class="cite card">
+      <pre class="code" id="bibtex"><code>@misc{kt2026capacity,
+  title  = {Does Capacity Buy Reliability? Robustness and Calibration of YOLOv8
+            Detectors for Assistive Indian Currency Recognition under Visual
+            Degradation},
+  author = {K T, Harshith and K M, Likhitha and G, Krupa and J, Usha},
+  note   = {Manuscript, IEEE CS Bangalore Chapter IAMPro 2026},
+  year   = {2026}
+}</code></pre>
+      <button class="btn btn-sm" type="button" id="copy-bib">Copy BibTeX</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <p><span class="brand-mark sm" aria-hidden="true">₹</span> Note Check · IEEE CS Bangalore Chapter Internship and Mentorship Program 2026</p>
+    <p class="muted">Data: Indian Currency Note Images Dataset 2020 (V. Mane, Kaggle). Results generated <span data-k="generated">2026-12-01</span>.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="js/charts.js" defer></script>
+<script src="js/site.js" defer></script>
+<script src="js/demo.js" defer></script>
+</body>
+</html>
